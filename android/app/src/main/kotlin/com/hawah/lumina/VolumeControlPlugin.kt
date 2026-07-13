@@ -1,4 +1,4 @@
-package com.lumina.ereader
+package com.hawah.lumina
 
 import android.view.KeyEvent
 import io.flutter.embedding.engine.plugins.FlutterPlugin

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// A horizontal scale slider with small/large "A" tap targets on either side.
 ///
@@ -22,6 +23,11 @@ class ReaderScaleSlider extends StatelessWidget {
   static const double _max = 2.5;
   static const double _nudge = 0.1;
 
+  void _onFastToggle(double targetValue) {
+    HapticFeedback.mediumImpact();
+    onChanged(targetValue);
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -34,7 +40,7 @@ class ReaderScaleSlider extends StatelessWidget {
               ? () => onChanged((value - _nudge).clamp(_min, _max))
               : null,
           onLongPress: value > _min
-              ? () => onChanged(_min)
+              ? () => _onFastToggle(_min)
               : null,
           child: Text(
             'A',
@@ -59,7 +65,7 @@ class ReaderScaleSlider extends StatelessWidget {
               ? () => onChanged((value + _nudge).clamp(_min, _max))
               : null,
           onLongPress: value < _max
-              ? () => onChanged(_max)
+              ? () => _onFastToggle(_max)
               : null,
           child: Text(
             'A',

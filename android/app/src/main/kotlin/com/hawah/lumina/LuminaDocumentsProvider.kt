@@ -1,4 +1,4 @@
-package com.lumina.ereader
+package com.hawah.lumina
 
 import android.database.Cursor
 import android.database.MatrixCursor
