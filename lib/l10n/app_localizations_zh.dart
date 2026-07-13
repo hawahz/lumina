@@ -711,6 +711,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPageAnimationSlide => '滑动翻页';
 
   @override
+  String get readerPageTurnSpeed => '翻页速度';
+
+  @override
   String get readerVolumeKeyTurnsPage => '用音量键翻页';
 
   @override

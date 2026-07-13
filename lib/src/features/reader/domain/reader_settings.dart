@@ -33,6 +33,10 @@ class ReaderSettings {
   /// When true, volume up/down keys turn pages in the reader.
   final bool volumeKeyTurnsPage;
 
+  /// Page-turn animation speed multiplier.
+  /// 0.5 = slow, 1.0 = normal, 1.5 = fast.
+  final double pageTurnSpeed;
+
   const ReaderSettings({
     this.zoom = 1.0,
     this.lineHeight = 1.6,
@@ -48,6 +52,7 @@ class ReaderSettings {
     this.fontFileName,
     this.overrideFontFamily = false,
     this.volumeKeyTurnsPage = false,
+    this.pageTurnSpeed = 1.0,
   });
 
   // Sentinel: lets copyWith(fontFileName: null) mean "set to null" rather than
@@ -69,6 +74,7 @@ class ReaderSettings {
     Object? fontFileName = _kUnset,
     bool? overrideFontFamily,
     bool? volumeKeyTurnsPage,
+    double? pageTurnSpeed,
   }) {
     return ReaderSettings(
       zoom: zoom ?? this.zoom,
@@ -87,6 +93,7 @@ class ReaderSettings {
           : fontFileName as String?,
       overrideFontFamily: overrideFontFamily ?? this.overrideFontFamily,
       volumeKeyTurnsPage: volumeKeyTurnsPage ?? this.volumeKeyTurnsPage,
+      pageTurnSpeed: pageTurnSpeed ?? this.pageTurnSpeed,
     );
   }
 

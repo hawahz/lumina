@@ -23,6 +23,7 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
   static const _kFontFileName = 'reader_font_file_name';
   static const _kOverrideFontFamily = 'reader_override_font_family';
   static const _kVolumeKeyTurnsPage = 'reader_volume_key_turns_page';
+  static const _kPageTurnSpeed = 'reader_page_turn_speed';
 
   // ── Build ────────────────────────────────────────────────────────────────────
   @override
@@ -65,6 +66,7 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
       fontFileName: fontFileName,
       overrideFontFamily: overrideFontFamily,
       volumeKeyTurnsPage: prefs.getBool(_kVolumeKeyTurnsPage),
+      pageTurnSpeed: prefs.getDouble(_kPageTurnSpeed),
     );
   }
 
@@ -149,5 +151,10 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
   Future<void> setVolumeKeyTurnsPage(bool value) async {
     await _prefs.setBool(_kVolumeKeyTurnsPage, value);
     state = state.copyWith(volumeKeyTurnsPage: value);
+  }
+
+  Future<void> setPageTurnSpeed(double value) async {
+    await _prefs.setDouble(_kPageTurnSpeed, value);
+    state = state.copyWith(pageTurnSpeed: value);
   }
 }

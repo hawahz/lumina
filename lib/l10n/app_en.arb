@@ -1228,6 +1228,11 @@
     "description": "Page animation option: slide/swipe transition"
   },
 
+  "readerPageTurnSpeed": "Turn Speed",
+  "@readerPageTurnSpeed": {
+    "description": "Reader page-turn animation speed slider label"
+  },
+
   "readerVolumeKeyTurnsPage": "Volume Keys Turn Pages",
   "@readerVolumeKeyTurnsPage": {
     "description": "Toggle label to use hardware volume keys for page turning"

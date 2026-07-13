@@ -1376,6 +1376,12 @@ abstract class AppLocalizations {
   /// **'Slide'**
   String get readerPageAnimationSlide;
 
+  /// Reader page-turn animation speed slider label
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Speed'**
+  String get readerPageTurnSpeed;
+
   /// Toggle label to use hardware volume keys for page turning
   ///
   /// In en, this message translates to:

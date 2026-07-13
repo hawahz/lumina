@@ -43,6 +43,7 @@ class _ReaderStyleBottomSheetState
   late String? _fontFileName;
   late bool _overrideFontFamily;
   late bool _volumeKeyTurnsPage;
+  late double _pageTurnSpeed;
 
   static const int _marginMin = 0;
   static const int _marginMax = 64;
@@ -66,6 +67,7 @@ class _ReaderStyleBottomSheetState
     _fontFileName = s.fontFileName;
     _overrideFontFamily = s.overrideFontFamily;
     _volumeKeyTurnsPage = s.volumeKeyTurnsPage;
+    _pageTurnSpeed = s.pageTurnSpeed;
   }
 
   @override
@@ -359,6 +361,39 @@ class _ReaderStyleBottomSheetState
                   noneLabel: l10n.readerPageAnimationNone,
                   slideLabel: l10n.readerPageAnimationSlide,
                 ),
+                const SizedBox(height: 12),
+
+                // Turn speed
+                Row(
+                  children: [
+                    SettingsSubLabel(label: l10n.readerPageTurnSpeed),
+                    const Spacer(),
+                    Text(
+                      '${_pageTurnSpeed.toStringAsFixed(1)}×',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.5),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Slider(
+                  value: _pageTurnSpeed,
+                  min: 0.2,
+                  max: 2.0,
+                  divisions: 10,
+                  label: '${_pageTurnSpeed.toStringAsFixed(1)}×',
+                  onChanged: (v) {
+                    setState(() => _pageTurnSpeed = v);
+                    _notifier.setPageTurnSpeed(v);
+                  },
+                ),
+
                 const SizedBox(height: 12),
                 if (Platform.isAndroid)
                   LabeledSwitchTile(

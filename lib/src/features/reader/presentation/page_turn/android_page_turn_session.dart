@@ -17,16 +17,24 @@ class AndroidPageTurnSession {
   bool _isInteractive = false;
   int _interactiveToken = 0;
 
+  /// Page-turn animation speed multiplier (0.5 = slow, 1.0 = normal, 1.5 = fast).
+  double _speed = 1.0;
+
+  /// Lerp factor for drag smoothing (0 = no smoothing, 1 = instant).
+  static const double _dragSmoothing = 0.35;
+
   AndroidPageTurnSession({
     required TickerProvider vsync,
     required Duration duration,
-  }) {
+  }) : _baseDuration = duration {
     _animController = AnimationController(vsync: vsync, duration: duration);
     _slideAnimation = Tween<Offset>(
       begin: Offset.zero,
       end: Offset.zero,
     ).animate(_animController);
   }
+
+  final Duration _baseDuration;
 
   void dispose() {
     _screenshotData?.dispose();
@@ -139,6 +147,10 @@ class AndroidPageTurnSession {
       return;
     }
 
+    _animController.duration = Duration(
+      milliseconds: (_baseDuration.inMilliseconds / _speed).round(),
+    );
+
     try {
       await _animController.forward();
     } finally {
@@ -216,7 +228,14 @@ class AndroidPageTurnSession {
   /// and 1.0 is the fully-offset position (one screen-width away).
   void updateProgress(double fraction) {
     if (!_isInteractive) return;
-    _animController.value = fraction.clamp(0.0, 1.0);
+    final clamped = fraction.clamp(0.0, 1.0);
+    // Exponential smoothing: move toward target each update.
+    // This eliminates stutter from discrete gesture events.
+    _animController.value = ui.lerpDouble(
+      _animController.value,
+      clamped,
+      _dragSmoothing,
+    )!;
   }
 
   /// Called on [GestureDetector.onHorizontalDragEnd].
@@ -245,9 +264,13 @@ class AndroidPageTurnSession {
 
     if (commit) {
       // Animate from current position to fully committed (1.0).
+      // Use the same base duration as click-triggered turns so the speed
+      // slider produces consistent results across both interaction modes.
       final double remaining = 1.0 - currentProgress;
       final Duration duration = Duration(
-        milliseconds: (remaining * 200).round().clamp(50, 200),
+        milliseconds: (remaining * _baseDuration.inMilliseconds / _speed)
+            .round()
+            .clamp(30, 500),
       );
 
       _animController.duration = duration;
@@ -255,10 +278,12 @@ class AndroidPageTurnSession {
         await _animController.animateTo(1.0, curve: Curves.easeOut);
       } catch (_) {}
     } else {
-      // Animate back to origin.
+      // Animate back to origin.  Use the same base duration for consistency.
       final double remaining = currentProgress;
       final Duration duration = Duration(
-        milliseconds: (remaining * 150).round().clamp(50, 150),
+        milliseconds: (remaining * _baseDuration.inMilliseconds / _speed)
+            .round()
+            .clamp(30, 400),
       );
 
       _animController.duration = duration;
@@ -291,6 +316,11 @@ class AndroidPageTurnSession {
     _animController.reset();
 
     return commit;
+  }
+
+  /// Updates the page-turn animation speed multiplier.
+  void setSpeed(double speed) {
+    _speed = speed.clamp(0.5, 1.5);
   }
 
   /// Whether an interactive drag session is currently active.

@@ -252,6 +252,9 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
     );
     _iosPageTurnSession = IOSPageTurnSession();
     _currentTheme = widget.initializeTheme;
+    _androidPageTurnSession.setSpeed(
+      ref.read(readerSettingsNotifierProvider).pageTurnSpeed,
+    );
     _needPageTurnAnimation =
         ref.read(readerSettingsNotifierProvider).pageAnimation !=
         ReaderPageAnimation.none;
@@ -436,6 +439,9 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
           _needPageTurnAnimation =
               next.pageAnimation != ReaderPageAnimation.none;
         });
+      }
+      if (previous?.pageTurnSpeed != next.pageTurnSpeed) {
+        _androidPageTurnSession.setSpeed(next.pageTurnSpeed);
       }
     });
 

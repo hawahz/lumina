@@ -1238,6 +1238,11 @@
     "description": "翻页动画选项：滑动过渡"
   },
 
+  "readerPageTurnSpeed": "翻页速度",
+  "@readerPageTurnSpeed": {
+    "description": "阅读器翻页动画速度滑块标签"
+  },
+
   "readerVolumeKeyTurnsPage": "用音量键翻页",
   "@readerVolumeKeyTurnsPage": {
     "description": "开关标签：使用硬件音量键翻页"

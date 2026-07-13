@@ -730,6 +730,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPageAnimationSlide => 'Slide';
 
   @override
+  String get readerPageTurnSpeed => 'Turn Speed';
+
+  @override
   String get readerVolumeKeyTurnsPage => 'Volume Keys Turn Pages';
 
   @override
