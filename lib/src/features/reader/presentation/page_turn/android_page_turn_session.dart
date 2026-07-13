@@ -13,6 +13,10 @@ class AndroidPageTurnSession {
   bool _isForwardAnimation = true;
   int _pageTurnToken = 0;
 
+  // ── Interactive mode state ────────────────────────────────────────────
+  bool _isInteractive = false;
+  int _interactiveToken = 0;
+
   AndroidPageTurnSession({
     required TickerProvider vsync,
     required Duration duration,
@@ -48,6 +52,25 @@ class AndroidPageTurnSession {
     ).drive(tween);
   }
 
+  /// Sets up a linear (non-curved) tween for interactive mode so that
+  /// [updateProgress] positions the screenshot exactly at the finger offset.
+  ///
+  /// The screenshot ALWAYS slides AWAY from its origin to reveal the (already
+  /// swapped) WebView content underneath:
+  ///   forward  → slides LEFT  (Offset.zero → Offset(-1, 0))
+  ///   backward → slides RIGHT (Offset.zero → Offset( 1, 0))
+  void _setupLinearTween(bool isNext, bool isVertical) {
+    final Offset end;
+    if (isNext) {
+      end = Offset(isVertical ? 1.0 : -1.0, 0.0);
+    } else {
+      end = Offset(isVertical ? -1.0 : 1.0, 0.0);
+    }
+    _slideAnimation = _animController.drive(
+      Tween<Offset>(begin: Offset.zero, end: end),
+    );
+  }
+
   Future<ui.Image?> _takeScreenshot(
     ReaderWebViewController webViewController,
   ) async {
@@ -60,6 +83,10 @@ class AndroidPageTurnSession {
     }
     return screenshot;
   }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Non-interactive page turn (click / flick)
+  // ══════════════════════════════════════════════════════════════════════
 
   Future<void> perform({
     required ReaderWebViewController webViewController,
@@ -134,11 +161,173 @@ class AndroidPageTurnSession {
     }
   }
 
+  // ══════════════════════════════════════════════════════════════════════
+  // Interactive page turn (finger-following drag)
+  // ══════════════════════════════════════════════════════════════════════
+
+  /// Called when the drag direction locks.
+  ///
+  /// Takes a screenshot of the current page, then IMMEDIATELY swaps the
+  /// WebView to the target page via [onPerformPageTurn].  The old-page
+  /// screenshot is overlaid on top so the user continues to see the current
+  /// page while dragging; the (now swapped) WebView content is revealed
+  /// underneath as the screenshot slides away.
+  Future<void> beginInteractiveTurn({
+    required bool isNext,
+    required bool isVertical,
+    required ReaderWebViewController webViewController,
+    required void Function(VoidCallback) setState,
+    required Future<void> Function(bool) onPerformPageTurn,
+  }) async {
+    final int token = ++_pageTurnToken;
+    _interactiveToken = token;
+
+    final screenshot = await _takeScreenshot(webViewController);
+
+    if (screenshot == null || token != _interactiveToken) {
+      screenshot?.dispose();
+      return;
+    }
+
+    // Swap to the target page while the screenshot still covers the WebView.
+    await onPerformPageTurn(isNext);
+
+    if (token != _interactiveToken) {
+      screenshot.dispose();
+      return;
+    }
+
+    setState(() {
+      _isForwardAnimation = isNext;
+      _screenshotData?.dispose();
+      _screenshotData = screenshot;
+      _isInteractive = true;
+      _isAnimating = true;
+
+      _setupLinearTween(isNext, isVertical);
+      _animController.reset();
+      _animController.value = 0.0;
+    });
+  }
+
+  /// Drives the screenshot position directly from the drag fraction.
+  ///
+  /// [fraction] should be in [0.0, 1.0] where 0.0 is the original position
+  /// and 1.0 is the fully-offset position (one screen-width away).
+  void updateProgress(double fraction) {
+    if (!_isInteractive) return;
+    _animController.value = fraction.clamp(0.0, 1.0);
+  }
+
+  /// Called on [GestureDetector.onHorizontalDragEnd].
+  ///
+  /// The WebView was already swapped to the target page at
+  /// [beginInteractiveTurn] time.
+  ///
+  /// If [commit] is true the screenshot animates to the fully-offset
+  /// position, revealing the already-swapped content underneath.
+  ///
+  /// If [commit] is false the screenshot animates back to origin and then
+  /// [onPerformPageTurn] is called with the OPPOSITE direction to revert
+  /// the WebView to its original page.
+  ///
+  /// Returns `true` if the page turn was committed.
+  Future<bool> endInteractiveTurn({
+    required bool commit,
+    required void Function(VoidCallback) setState,
+    required bool Function() isMounted,
+    required Future<void> Function(bool) onPerformPageTurn,
+  }) async {
+    if (!_isInteractive) return false;
+
+    final int token = _interactiveToken;
+    final double currentProgress = _animController.value;
+
+    if (commit) {
+      // Animate from current position to fully committed (1.0).
+      final double remaining = 1.0 - currentProgress;
+      final Duration duration = Duration(
+        milliseconds: (remaining * 200).round().clamp(50, 200),
+      );
+
+      _animController.duration = duration;
+      try {
+        await _animController.animateTo(1.0, curve: Curves.easeOut);
+      } catch (_) {}
+    } else {
+      // Animate back to origin.
+      final double remaining = currentProgress;
+      final Duration duration = Duration(
+        milliseconds: (remaining * 150).round().clamp(50, 150),
+      );
+
+      _animController.duration = duration;
+      try {
+        await _animController.animateTo(0.0, curve: Curves.easeOut);
+      } catch (_) {}
+
+      if (!isMounted() || token != _interactiveToken) {
+        _isInteractive = false;
+        return false;
+      }
+
+      // Revert the WebView back to the original page.
+      await onPerformPageTurn(!_isForwardAnimation);
+    }
+
+    if (!isMounted() || token != _interactiveToken) {
+      _isInteractive = false;
+      return commit;
+    }
+
+    // Clean up: hide screenshot, reveal WebView.
+    final finishedScreenshot = _screenshotData;
+    setState(() {
+      _isInteractive = false;
+      _isAnimating = false;
+      _screenshotData = null;
+    });
+    finishedScreenshot?.dispose();
+    _animController.reset();
+
+    return commit;
+  }
+
+  /// Whether an interactive drag session is currently active.
+  bool get isInteractive => _isInteractive;
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Widget building
+  // ══════════════════════════════════════════════════════════════════════
+
   Widget buildAnimatedContainer(
     BuildContext context,
     Widget child,
     Widget Function(ui.Image?) buildScreenshotContainer,
   ) {
+    // ── Interactive mode ──────────────────────────────────────────────
+    if (_isInteractive) {
+      // The WebView was already swapped to the target page at
+      // beginInteractiveTurn time.  Show it as the bottom layer with
+      // the old-page screenshot sliding on top.  As the screenshot
+      // moves away the correct target page is revealed underneath.
+      return Stack(
+        children: [
+          // WebView (already showing target page).
+          Positioned.fill(child: child),
+
+          // Old-page screenshot that follows the finger.
+          Positioned.fill(
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: buildScreenshotContainer(_screenshotData),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // ── Non-interactive (original) mode ───────────────────────────────
     return Stack(
       children: [
         // Backward animation: show the current page as the background

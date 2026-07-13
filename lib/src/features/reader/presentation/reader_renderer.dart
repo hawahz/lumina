@@ -208,8 +208,14 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
   late final AndroidPageTurnSession _androidPageTurnSession;
   late final IOSPageTurnSession _iosPageTurnSession;
 
-  late EpubTheme _currentTheme;
+  late EpubTheme _currentTheme; 
   late bool _needPageTurnAnimation;
+
+  // ── Interactive drag state ──────────────────────────────────────────
+  bool _isInteractiveDragging = false;
+  bool _dragDirectionLocked = false;
+  bool _isDragNextDirection = false;
+  double _dragStartX = 0;
 
   EdgeInsets _addSafeAreaToPadding(EdgeInsets basePadding) {
     final safePaddings = MediaQuery.paddingOf(context);
@@ -325,10 +331,79 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
     }
   }
 
-  Future<void> _handleHorizontalDragEnd(DragEndDetails details) async {
-    if (widget.showControls) {
+  static const double _kDragLockThreshold = 10.0;
+  static const double _kDragCommitFraction = 0.3;
+
+  Future<void> _handleHorizontalDragStart(
+    DragStartDetails details,
+  ) async {
+    if (widget.showControls) return;
+    if (!Platform.isAndroid) return;
+
+    _dragStartX = details.globalPosition.dx;
+    _dragDirectionLocked = false;
+    _isInteractiveDragging = false;
+  }
+
+  void _handleHorizontalDragUpdate(DragUpdateDetails details) {
+    if (!Platform.isAndroid) return;
+
+    final double delta = details.globalPosition.dx - _dragStartX;
+
+    if (!_dragDirectionLocked) {
+      if (delta.abs() > _kDragLockThreshold) {
+        _dragDirectionLocked = true;
+        _isDragNextDirection = delta < 0; // drag left → next page
+
+        // Respect chapter boundaries — do not begin an interactive drag
+        // that would cross a boundary without a page to turn to.
+        final bool effectiveIsNext =
+            widget.isVertical ? !_isDragNextDirection : _isDragNextDirection;
+        if (!widget.canPerformPageTurn(effectiveIsNext)) return;
+
+        _isInteractiveDragging = true;
+
+        _androidPageTurnSession.beginInteractiveTurn(
+          isNext: effectiveIsNext,
+          isVertical: widget.isVertical,
+          webViewController: _webViewController,
+          setState: setState,
+          onPerformPageTurn: widget.onPerformPageTurn,
+        );
+      }
       return;
     }
+
+    if (!_isInteractiveDragging) return;
+
+    final double width = MediaQuery.of(context).size.width;
+    final double fraction = (delta.abs() / width).clamp(0.0, 1.0);
+    _androidPageTurnSession.updateProgress(fraction);
+  }
+
+  Future<void> _handleHorizontalDragEnd(DragEndDetails details) async {
+    if (widget.showControls) return;
+
+    // ── Interactive mode: commit or cancel based on drag fraction ─────
+    if (_isInteractiveDragging) {
+      final double width = MediaQuery.of(context).size.width;
+      final double delta = details.globalPosition.dx - _dragStartX;
+      final double fraction = (delta.abs() / width).clamp(0.0, 1.0);
+      final bool commit = fraction > _kDragCommitFraction;
+
+      await _androidPageTurnSession.endInteractiveTurn(
+        commit: commit,
+        onPerformPageTurn: widget.onPerformPageTurn,
+        setState: setState,
+        isMounted: () => mounted,
+      );
+
+      _isInteractiveDragging = false;
+      _dragDirectionLocked = false;
+      return;
+    }
+
+    // ── Flick mode (original): turn on velocity ──────────────────────
     final velocity = details.primaryVelocity ?? 0;
 
     if (velocity < -200) {
@@ -368,6 +443,12 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: widget.shouldShowWebView ? _handleTap : null,
+        onHorizontalDragStart: widget.shouldShowWebView
+            ? _handleHorizontalDragStart
+            : null,
+        onHorizontalDragUpdate: widget.shouldShowWebView
+            ? _handleHorizontalDragUpdate
+            : null,
         onHorizontalDragEnd: widget.shouldShowWebView
             ? _handleHorizontalDragEnd
             : null,
