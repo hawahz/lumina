@@ -21,7 +21,7 @@ class LuminaReaderApp extends ConsumerWidget {
     final locale = Locale(systemLocale.split('_')[0]);
 
     return MaterialApp.router(
-      title: 'Lumina',
+      title: 'HaLumina',
       debugShowCheckedModeBanner: false,
       scrollBehavior: _NoOverscrollBehavior(),
 

@@ -201,14 +201,9 @@ class AndroidPageTurnSession {
       return;
     }
 
-    // Swap to the target page while the screenshot still covers the WebView.
-    await onPerformPageTurn(isNext);
-
-    if (token != _interactiveToken) {
-      screenshot.dispose();
-      return;
-    }
-
+    // Build the screenshot overlay FIRST so the WebView is covered
+    // before we swap content — same order as the non-interactive
+    // path, which avoids a visible flash of the new page.
     setState(() {
       _isForwardAnimation = isNext;
       _screenshotData?.dispose();
@@ -220,6 +215,15 @@ class AndroidPageTurnSession {
       _animController.reset();
       _animController.value = 0.0;
     });
+
+    // Now swap the WebView content underneath the screenshot.
+    await onPerformPageTurn(isNext);
+
+    if (token != _interactiveToken) {
+      _isInteractive = false;
+      screenshot.dispose();
+      return;
+    }
   }
 
   /// Drives the screenshot position directly from the drag fraction.
