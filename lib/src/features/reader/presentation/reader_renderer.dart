@@ -335,7 +335,11 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
   }
 
   static const double _kDragLockThreshold = 10.0;
-  static const double _kDragCommitFraction = 0.3;
+
+  // Base thresholds — scaled by dragSensitivity at runtime.
+  static const double _kBaseCommitFraction = 0.3;
+  static const double _kBaseFlickVelocity = 500.0;
+  static const double _kBaseFlickMinFraction = 0.05;
 
   Future<void> _handleHorizontalDragStart(
     DragStartDetails details,
@@ -392,7 +396,20 @@ class _ReaderRendererState extends ConsumerState<ReaderRenderer>
       final double width = MediaQuery.of(context).size.width;
       final double delta = details.globalPosition.dx - _dragStartX;
       final double fraction = (delta.abs() / width).clamp(0.0, 1.0);
-      final bool commit = fraction > _kDragCommitFraction;
+
+      // Commit: drag past 30 %, OR a quick flick (any distance + high speed).
+      final double velocity = details.primaryVelocity ?? 0;
+      final double sensitivity =
+          ref.read(readerSettingsNotifierProvider).dragSensitivity;
+      final double flickV = _kBaseFlickVelocity / sensitivity;
+      final double commitFrac = _kBaseCommitFraction / sensitivity;
+      final double flickMinFrac = _kBaseFlickMinFraction / sensitivity;
+
+      final bool fastFlick =
+          (_isDragNextDirection && velocity < -flickV) ||
+          (!_isDragNextDirection && velocity > flickV);
+      final bool commit =
+          fraction > commitFrac || (fraction > flickMinFrac && fastFlick);
 
       await _androidPageTurnSession.endInteractiveTurn(
         commit: commit,

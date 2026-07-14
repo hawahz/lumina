@@ -733,6 +733,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPageTurnSpeed => 'Turn Speed';
 
   @override
+  String get readerDragSensitivity => 'Swipe Sensitivity';
+
+  @override
   String get readerVolumeKeyTurnsPage => 'Volume Keys Turn Pages';
 
   @override

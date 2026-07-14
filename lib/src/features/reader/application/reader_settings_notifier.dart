@@ -24,6 +24,7 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
   static const _kOverrideFontFamily = 'reader_override_font_family';
   static const _kVolumeKeyTurnsPage = 'reader_volume_key_turns_page';
   static const _kPageTurnSpeed = 'reader_page_turn_speed';
+  static const _kDragSensitivity = 'reader_drag_sensitivity';
 
   // ── Build ────────────────────────────────────────────────────────────────────
   @override
@@ -67,6 +68,7 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
       overrideFontFamily: overrideFontFamily,
       volumeKeyTurnsPage: prefs.getBool(_kVolumeKeyTurnsPage),
       pageTurnSpeed: prefs.getDouble(_kPageTurnSpeed),
+      dragSensitivity: prefs.getDouble(_kDragSensitivity),
     );
   }
 
@@ -156,5 +158,10 @@ class ReaderSettingsNotifier extends _$ReaderSettingsNotifier {
   Future<void> setPageTurnSpeed(double value) async {
     await _prefs.setDouble(_kPageTurnSpeed, value);
     state = state.copyWith(pageTurnSpeed: value);
+  }
+
+  Future<void> setDragSensitivity(double value) async {
+    await _prefs.setDouble(_kDragSensitivity, value);
+    state = state.copyWith(dragSensitivity: value);
   }
 }

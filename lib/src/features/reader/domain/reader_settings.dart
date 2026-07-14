@@ -37,6 +37,10 @@ class ReaderSettings {
   /// 0.5 = slow, 1.0 = normal, 1.5 = fast.
   final double pageTurnSpeed;
 
+  /// Drag sensitivity for swipe-to-turn. Higher = easier to trigger.
+  /// 0.5 = need deliberate drag, 1.0 = normal, 2.0 = light touch.
+  final double dragSensitivity;
+
   const ReaderSettings({
     this.zoom = 1.0,
     this.lineHeight = 1.6,
@@ -53,6 +57,7 @@ class ReaderSettings {
     this.overrideFontFamily = false,
     this.volumeKeyTurnsPage = false,
     this.pageTurnSpeed = 1.0,
+    this.dragSensitivity = 1.0,
   });
 
   // Sentinel: lets copyWith(fontFileName: null) mean "set to null" rather than
@@ -75,6 +80,7 @@ class ReaderSettings {
     bool? overrideFontFamily,
     bool? volumeKeyTurnsPage,
     double? pageTurnSpeed,
+    double? dragSensitivity,
   }) {
     return ReaderSettings(
       zoom: zoom ?? this.zoom,
@@ -94,6 +100,7 @@ class ReaderSettings {
       overrideFontFamily: overrideFontFamily ?? this.overrideFontFamily,
       volumeKeyTurnsPage: volumeKeyTurnsPage ?? this.volumeKeyTurnsPage,
       pageTurnSpeed: pageTurnSpeed ?? this.pageTurnSpeed,
+      dragSensitivity: dragSensitivity ?? this.dragSensitivity,
     );
   }
 

@@ -1243,6 +1243,11 @@
     "description": "阅读器翻页动画速度滑块标签"
   },
 
+  "readerDragSensitivity": "滑动灵敏度",
+  "@readerDragSensitivity": {
+    "description": "滑动翻页触发阈值滑块标签"
+  },
+
   "readerVolumeKeyTurnsPage": "用音量键翻页",
   "@readerVolumeKeyTurnsPage": {
     "description": "开关标签：使用硬件音量键翻页"

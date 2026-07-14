@@ -44,6 +44,7 @@ class _ReaderStyleBottomSheetState
   late bool _overrideFontFamily;
   late bool _volumeKeyTurnsPage;
   late double _pageTurnSpeed;
+  late double _dragSensitivity;
 
   static const int _marginMin = 0;
   static const int _marginMax = 64;
@@ -68,6 +69,7 @@ class _ReaderStyleBottomSheetState
     _overrideFontFamily = s.overrideFontFamily;
     _volumeKeyTurnsPage = s.volumeKeyTurnsPage;
     _pageTurnSpeed = s.pageTurnSpeed;
+    _dragSensitivity = s.dragSensitivity;
   }
 
   @override
@@ -386,11 +388,44 @@ class _ReaderStyleBottomSheetState
                   value: _pageTurnSpeed,
                   min: 0.2,
                   max: 2.0,
-                  divisions: 10,
+                  divisions: 9,
                   label: '${_pageTurnSpeed.toStringAsFixed(1)}×',
                   onChanged: (v) {
                     setState(() => _pageTurnSpeed = v);
                     _notifier.setPageTurnSpeed(v);
+                  },
+                ),
+
+                const SizedBox(height: 14),
+
+                // Drag sensitivity
+                Row(
+                  children: [
+                    SettingsSubLabel(label: l10n.readerDragSensitivity),
+                    const Spacer(),
+                    Text(
+                      '${_dragSensitivity.toStringAsFixed(1)}×',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.5),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Slider(
+                  value: _dragSensitivity,
+                  min: 0.4,
+                  max: 3.0,
+                  divisions: 13,
+                  label: '${_dragSensitivity.toStringAsFixed(1)}×',
+                  onChanged: (v) {
+                    setState(() => _dragSensitivity = v);
+                    _notifier.setDragSensitivity(v);
                   },
                 ),
 

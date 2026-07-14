@@ -1382,6 +1382,12 @@ abstract class AppLocalizations {
   /// **'Turn Speed'**
   String get readerPageTurnSpeed;
 
+  /// Slider label for drag/flick sensitivity threshold
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe Sensitivity'**
+  String get readerDragSensitivity;
+
   /// Toggle label to use hardware volume keys for page turning
   ///
   /// In en, this message translates to:

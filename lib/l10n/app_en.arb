@@ -1233,6 +1233,11 @@
     "description": "Reader page-turn animation speed slider label"
   },
 
+  "readerDragSensitivity": "Swipe Sensitivity",
+  "@readerDragSensitivity": {
+    "description": "Slider label for drag/flick sensitivity threshold"
+  },
+
   "readerVolumeKeyTurnsPage": "Volume Keys Turn Pages",
   "@readerVolumeKeyTurnsPage": {
     "description": "Toggle label to use hardware volume keys for page turning"

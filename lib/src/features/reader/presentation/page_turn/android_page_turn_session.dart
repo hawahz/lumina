@@ -282,17 +282,19 @@ class AndroidPageTurnSession {
         await _animController.animateTo(1.0, curve: Curves.easeOut);
       } catch (_) {}
     } else {
-      // Animate back to origin.  Use the same base duration for consistency.
+      // Animate back to origin with a spring-back feel: start slow
+      // (continuing naturally from the stopped finger), speed up,
+      // then decelerate to a stop.
       final double remaining = currentProgress;
       final Duration duration = Duration(
         milliseconds: (remaining * _baseDuration.inMilliseconds / _speed)
             .round()
-            .clamp(30, 400),
+            .clamp(120, 500),
       );
 
       _animController.duration = duration;
       try {
-        await _animController.animateTo(0.0, curve: Curves.easeOut);
+        await _animController.animateTo(0.0, curve: Curves.easeInOut);
       } catch (_) {}
 
       if (!isMounted() || token != _interactiveToken) {
